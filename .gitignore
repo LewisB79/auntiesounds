@@ -3,3 +3,10 @@ DerivedData/
 *.xcuserstate
 xcuserdata/
 .DS_Store
+# Your own renewal settings and state
+tools/renew/renew.conf
+tools/renew/devices.txt
+tools/renew/state/
+tools/renew/build/
+tools/renew/renew.log
+tools/renew/renew-launchd.err
