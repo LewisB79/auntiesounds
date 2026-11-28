@@ -1,0 +1,29 @@
+# Generate the Xcode project with:  xcodegen generate
+name: AuntieSounds
+options:
+  deploymentTarget:
+    tvOS: "17.0"
+targets:
+  AuntieSounds:
+    type: application
+    platform: tvOS
+    sources:
+      - path: AuntieSounds
+    settings:
+      base:
+        PRODUCT_NAME: AuntieSounds
+        # Template identifier: use your own, with your signing team, to install on an Apple TV.
+        AUNTIE_APP_BUNDLE_IDENTIFIER: org.auntiesounds.AuntieSounds
+        PRODUCT_BUNDLE_IDENTIFIER: $(AUNTIE_APP_BUNDLE_IDENTIFIER)
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+        INFOPLIST_FILE: AuntieSounds/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Auntie Sounds
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSHumanReadableCopyright: "GPL-3.0-or-later. Not produced or endorsed by the BBC."
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "3"
