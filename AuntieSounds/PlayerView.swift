@@ -9,6 +9,7 @@ struct PlayerView: View {
     /// The timeline: whether it has focus, and the point being previewed before jumping there.
     @State private var timelineFocused = false
     @State private var scrubTarget: Double?
+    @State private var started = false
     init(source: AudioSource) { _audio = StateObject(wrappedValue: AudioPlayer(source: source)) }
 
     var body: some View {
@@ -33,13 +34,19 @@ struct PlayerView: View {
                     }
                 }.padding(.horizontal, 64).padding(.top, 50).padding(.bottom, 10)
             }
-            .navigationDestination(for: Show.self) { ShowView(show: $0) }
+            // Its own background: without one the show page is see-through over whatever is behind the player.
+            .navigationDestination(for: Show.self) { ShowView(show: $0).background(AppBackground()) }
             .onExitCommand { audio.stop(); dismiss() }
         }
         .onPlayPauseCommand { audio.togglePause() }
-        .onAppear { audio.start(); playFocused = true }
+        // Start once. Coming back from an episode opened from this station's shows must not restart the stream or
+        // pull focus back to the station; the live stream just stays paused where it was.
+        .onAppear {
+            guard !started else { return }
+            started = true; audio.start(); playFocused = true
+        }
         .defaultFocus($playFocused, true)
-        .onDisappear { audio.stop() }
+        .onDisappear { if !audio.isLive { audio.stop() } }   // live stops on Menu (above), not when covered
     }
 
     private var nowPlaying: some View {

@@ -4,9 +4,10 @@ import SwiftUI
 
 /// Radio shows: popular, by station and by category. Podcast-only brands are on the Podcasts tab.
 struct ShowsView: View {
+    @Binding var path: NavigationPath
     @State private var categories: [Category] = []
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 48) {
                     ShowRow(title: "Popular") { await Catalogue.popularShows(radioOnly: true) }
@@ -28,11 +29,12 @@ struct ShowsView: View {
 
 /// Podcasts: what BBC tags as a podcast, including radio shows that are also released as podcasts.
 struct PodcastsView: View {
+    @Binding var path: NavigationPath
     @State private var categories: [Category] = []
     /// Podcast-only BBC brands, which aren't radio stations.
     private let brands = [("bbc_sounds_podcasts", "BBC Sounds originals"), ("bbc_news", "BBC News"), ("bbc_world_service", "World Service")]
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 48) {
                     ShowRow(title: "Popular podcasts") { await Catalogue.popularShows(podcasts: true) }
@@ -69,6 +71,8 @@ struct ShowRow: View {
     var hidesWhenEmpty = false
     /// Tighter spacing, for the row under the live player.
     var compact = false
+    /// Lets the page put focus back on a tile (after coming back from the show it opened).
+    var focus: FocusState<String?>.Binding? = nil
     let load: () async -> [Show]
     @State private var shows: [Show]?
     var body: some View {
@@ -80,7 +84,10 @@ struct ShowRow: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 40) {
                     if let shows {
-                        ForEach(shows) { ShowTile(show: $0, size: tileSize) }
+                        ForEach(shows) { show in
+                            if let focus { ShowTile(show: show, size: tileSize).focused(focus, equals: show.id) }
+                            else { ShowTile(show: show, size: tileSize) }
+                        }
                         if shows.isEmpty { Text("Nothing to show right now.").foregroundStyle(.secondary).frame(height: tileSize) }
                     } else {
                         ForEach(0..<6, id: \.self) { _ in RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.06)).frame(width: tileSize, height: tileSize) }
@@ -121,6 +128,10 @@ struct ShowView: View {
     @State private var loaded = false
     @State private var loadingMore = false
     @State private var playing: Episode?
+    @State private var playedFromRow: String?
+    @FocusState private var focusedEpisode: String?
+    @FocusState private var focusedRelated: String?
+    @State private var openedRelated: String?
     private var current: Show { detail ?? show }
 
     var body: some View {
@@ -134,7 +145,7 @@ struct ShowView: View {
                         Text(current.title).font(.system(size: 52, weight: .bold)).lineLimit(2)
                         Text(current.synopsis).font(.system(size: 26)).foregroundStyle(.secondary).lineLimit(5)
                         if let first = episodes.first {
-                            Button { playing = first } label: { Label("Play latest", systemImage: "play.fill") }.padding(.top, 12)
+                            Button { playedFromRow = nil; playing = first } label: { Label("Play latest", systemImage: "play.fill") }.padding(.top, 12)
                         }
                     }
                 }.focusSection()
@@ -143,18 +154,27 @@ struct ShowView: View {
                 if !loaded { ProgressView() }
                 else if episodes.isEmpty { Text("No episodes are available right now.").foregroundStyle(.secondary) }
                 LazyVStack(alignment: .leading, spacing: 16) {
-                    ForEach(episodes) { episode in EpisodeRow(episode: episode) { playing = episode } }
+                    ForEach(episodes) { episode in
+                        EpisodeRow(episode: episode) { playedFromRow = episode.id; playing = episode }
+                            .focused($focusedEpisode, equals: episode.id)
+                    }
                     if episodes.count < total {
                         Button(loadingMore ? "Loading…" : "More episodes") { Task { await loadMore() } }.disabled(loadingMore)
                     }
                 }.focusSection()
 
                 if let network = current.networkID {
-                    ShowRow(title: "More from \(current.networkName ?? "this station")") {
+                    ShowRow(title: "More from \(current.networkName ?? "this station")", focus: $focusedRelated) {
                         await Catalogue.popularShows(network: network).filter { $0.id != show.id }
                     }.padding(.horizontal, -64)
                 }
             }.padding(.horizontal, 64).padding(.vertical, 40)
+        }
+        // Back from a show opened in "More from" lands on its tile again.
+        .onChange(of: focusedRelated) { _, id in if let id { openedRelated = id } }
+        .onAppear {
+            guard loaded, let id = openedRelated else { return }
+            Task { try? await Task.sleep(nanoseconds: 300_000_000); focusedRelated = id }
         }
         .task {
             guard !loaded else { return }
@@ -162,6 +182,10 @@ struct ShowView: View {
             detail = result.show; episodes = result.episodes; total = result.total; loaded = true
         }
         .fullScreenCover(item: $playing) { PlayerView(source: .episode($0)) }
+        .onChange(of: playing) { _, now in
+            // Back from an episode lands on the row it was played from.
+            if now == nil, let row = playedFromRow { Task { try? await Task.sleep(nanoseconds: 300_000_000); focusedEpisode = row } }
+        }
     }
     private func loadMore() async {
         loadingMore = true; defer { loadingMore = false }
@@ -175,7 +199,6 @@ struct ShowView: View {
 struct EpisodeRow: View {
     let episode: Episode
     let action: () -> Void
-    @FocusState private var focused: Bool
     var body: some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: 28) {
@@ -184,16 +207,12 @@ struct EpisodeRow: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(episode.displayTitle).font(.system(size: 28, weight: .semibold)).lineLimit(1)
                     Text([episode.releaseLabel, episode.durationLabel, resumeLabel].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.system(size: 20)).foregroundStyle(focused ? .black.opacity(0.7) : .secondary)
-                    Text(episode.synopsis).font(.system(size: 22)).lineLimit(2)
-                        .foregroundStyle(focused ? .black.opacity(0.8) : .secondary)
+                        .font(.system(size: 20)).opacity(0.75)
+                    Text(episode.synopsis).font(.system(size: 22)).lineLimit(2).opacity(0.8)
                 }
                 Spacer(minLength: 0)
             }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(focused ? .black : .white)
-            .background(focused ? Color.white : Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
-            .scaleEffect(focused ? 1.01 : 1).animation(.easeOut(duration: 0.15), value: focused)
-        }.buttonStyle(.plain).focused($focused)
+        }.buttonStyle(EpisodeRowStyle())
     }
     private var resumeLabel: String {
         guard let position = AudioPlayer.resumePosition(episode) else { return "" }
@@ -201,13 +220,29 @@ struct EpisodeRow: View {
     }
 }
 
+/// White when focused, like Beeb's rows. Uses the focus environment so the row can also be focused from outside
+/// (to return to the episode just played).
+private struct EpisodeRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { EpisodeRowSurface(content: configuration.label) }
+}
+private struct EpisodeRowSurface<Content: View>: View {
+    let content: Content
+    @Environment(\.isFocused) private var focused
+    var body: some View {
+        content.foregroundStyle(focused ? .black : .white)
+            .background(focused ? Color.white : Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18))
+            .scaleEffect(focused ? 1.01 : 1).animation(.easeOut(duration: 0.15), value: focused)
+    }
+}
+
 struct SearchView: View {
+    @Binding var path: NavigationPath
     @State private var query = ""
     @State private var results: [Show] = []
     @State private var searched = false
     private let columns = [GridItem(.adaptive(minimum: 300, maximum: 320), spacing: 40)]
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 if searched && results.isEmpty { Text("No shows found.").foregroundStyle(.secondary).padding(64) }
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 40) {

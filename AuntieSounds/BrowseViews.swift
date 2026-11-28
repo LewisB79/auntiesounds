@@ -3,11 +3,12 @@
 import SwiftUI
 
 struct BrowseView: View {
+    @Binding var path: NavigationPath
     @State private var sections: [(title: String, categories: [BrowseCategory])] = []
     @State private var loaded = false
     private let columns = Array(repeating: GridItem(.fixed(320), spacing: 32), count: 5)
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 32) {
                     if !loaded { ProgressView().padding(64) }
@@ -52,6 +53,7 @@ struct CategoryView: View {
     @State private var shows: [Show]?
     @State private var latest: [Episode] = []
     @State private var playing: Episode?
+    @FocusState private var focusedEpisode: String?
     private let columns = Array(repeating: GridItem(.fixed(300), spacing: 40), count: 5)
     var body: some View {
         ScrollView {
@@ -74,7 +76,9 @@ struct CategoryView: View {
                 if !latest.isEmpty {
                     Text("Latest episodes").font(.title3).bold()
                     LazyVStack(alignment: .leading, spacing: 16) {
-                        ForEach(latest) { episode in EpisodeRow(episode: episode) { playing = episode } }
+                        ForEach(latest) { episode in
+                            EpisodeRow(episode: episode) { playing = episode }.focused($focusedEpisode, equals: episode.id)
+                        }
                     }.focusSection()
                 }
             }.padding(.horizontal, 64).padding(.vertical, 32)
@@ -86,5 +90,8 @@ struct CategoryView: View {
             shows = await popular; latest = await newest
         }
         .fullScreenCover(item: $playing) { PlayerView(source: .episode($0)) }
+        .onChange(of: playing) { old, now in
+            if now == nil, let old { Task { try? await Task.sleep(nanoseconds: 300_000_000); focusedEpisode = old.id } }
+        }
     }
 }
