@@ -60,10 +60,11 @@ struct RadioStation: Identifiable, Hashable {
     ]
 }
 
-/// The station's current BBC stream. lsn.lv (radiofeeds.co.uk) tracks which Akamai pool each station is in;
-/// only BBC Akamai streams are accepted, and the last good address is kept in case lsn.lv is unreachable.
+/// The station's current BBC stream, with its 6-hour rewind window. lsn.lv (radiofeeds.co.uk) tracks which Akamai
+/// pool each station is in; only BBC Akamai streams are accepted, and the last good address is kept in case lsn.lv
+/// is unreachable.
 enum RadioStreams {
-    private static func cacheKey(_ station: RadioStation) -> String { "radioStream-" + station.id }
+    private static func cacheKey(_ station: RadioStation) -> String { "radioStream-v2-" + station.id }
     static func url(for station: RadioStation) async throws -> URL {
         var lookup = URLComponents(string: "https://lsn.lv/bbcradio.m3u8")!
         lookup.queryItems = [.init(name: "station", value: station.id), .init(name: "bitrate", value: "320000")]
@@ -79,16 +80,38 @@ enum RadioStreams {
         if let cached = UserDefaults.standard.string(forKey: cacheKey(station)).flatMap(URL.init(string:)) { return cached }
         throw RadioError.message("\(station.name) isn't available right now.")
     }
-    /// The first stream in an HLS master playlist, upgraded to HTTPS, if it is a BBC Akamai stream.
+    /// The first stream in an HLS master playlist if it is a BBC Akamai stream, upgraded to HTTPS and switched from
+    /// the live-only (".norewind") playlist to the one that keeps the last six hours.
     static func streamURL(in playlist: String) -> URL? {
         guard playlist.hasPrefix("#EXTM3U") else { return nil }
         for line in playlist.split(whereSeparator: \.isNewline) where !line.hasPrefix("#") {
             guard var parts = URLComponents(string: line.trimmingCharacters(in: .whitespaces)),
                   let host = parts.host, host.hasPrefix("as-hls-"), host.hasSuffix(".akamaized.net") else { continue }
             parts.scheme = "https"
+            parts.percentEncodedPath = parts.percentEncodedPath.replacingOccurrences(of: ".norewind.m3u8", with: ".m3u8")
             return parts.url
         }
         return nil
+    }
+}
+
+/// BBC's public radio metadata service (the one BBC Sounds uses).
+enum RMS {
+    static func json(_ path: String) async -> [String: Any]? {
+        guard let url = URL(string: "https://rms.api.bbc.co.uk/" + path) else { return nil }
+        var request = URLRequest(url: url); request.timeoutInterval = 15
+        guard let reply = try? await URLSession.shared.data(for: request),
+              (reply.1 as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try? JSONSerialization.jsonObject(with: reply.0) as? [String: Any]
+    }
+    /// BBC image URLs carry a `{recipe}` placeholder for the size.
+    static func image(_ template: Any?, size: String = "640x640") -> URL? {
+        (template as? String).flatMap { URL(string: $0.replacingOccurrences(of: "{recipe}", with: size)) }
+    }
+    static func date(_ value: Any?) -> Date? {
+        guard let text = value as? String else { return nil }
+        let full = ISO8601DateFormatter(); full.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return ISO8601DateFormatter().date(from: text) ?? full.date(from: text)
     }
 }
 
@@ -99,25 +122,40 @@ struct RadioNowPlaying: Equatable {
     var track: String?
 }
 
+/// One programme in a station's schedule.
+struct RadioBroadcast: Equatable {
+    let start: Date
+    let end: Date
+    let title: String
+    let subtitle: String
+    let image: URL?
+    /// The episode's own id, for "listen again" when it is available on demand.
+    let episodeID: String?
+}
+
 enum RadioSchedule {
-    private static func json(_ address: String) async -> [String: Any]? {
-        guard let url = URL(string: address), let reply = try? await URLSession.shared.data(from: url) else { return nil }
-        return try? JSONSerialization.jsonObject(with: reply.0) as? [String: Any]
-    }
     static func nowPlaying(_ station: RadioStation) async -> RadioNowPlaying? {
-        guard let root = await json("https://rms.api.bbc.co.uk/v2/broadcasts/latest?service=\(station.id)&on_air=now"),
-              let broadcast = (root["data"] as? [[String: Any]])?.first,
+        guard let root = await RMS.json("v2/broadcasts/latest?service=\(station.id)&on_air=now"),
+              let broadcast = (root["data"] as? [[String: Any]]).flatMap({ $0.first }).flatMap(parse) else { return nil }
+        return RadioNowPlaying(programme: broadcast.title, subtitle: broadcast.subtitle, image: broadcast.image)
+    }
+    /// Recent and upcoming programmes (about three days), oldest first.
+    static func broadcasts(_ station: RadioStation) async -> [RadioBroadcast] {
+        guard let root = await RMS.json("v2/broadcasts/latest?service=\(station.id)&limit=200"),
+              let items = root["data"] as? [[String: Any]] else { return [] }
+        return items.compactMap(parse).sorted { $0.start < $1.start }
+    }
+    private static func parse(_ broadcast: [String: Any]) -> RadioBroadcast? {
+        guard let start = RMS.date(broadcast["start"]), let end = RMS.date(broadcast["end"]),
               let programme = broadcast["programme"] as? [String: Any],
               let titles = programme["titles"] as? [String: Any], let primary = titles["primary"] as? String else { return nil }
-        let image = ((programme["images"] as? [[String: Any]])?.first?["url"] as? String)
-            .flatMap { URL(string: $0.replacingOccurrences(of: "{recipe}", with: "640x640")) }
-        var result = RadioNowPlaying(programme: primary, subtitle: titles["secondary"] as? String ?? "", image: image)
-        result.track = await track(station)
-        return result
+        return RadioBroadcast(start: start, end: end, title: primary, subtitle: titles["secondary"] as? String ?? "",
+                              image: RMS.image((programme["images"] as? [[String: Any]])?.first?["url"]),
+                              episodeID: programme["id"] as? String)
     }
     /// The music track on air now ("Artist – Title"), when the station publishes one.
     static func track(_ station: RadioStation) async -> String? {
-        guard let root = await json("https://rms.api.bbc.co.uk/v2/services/\(station.id)/segments/latest?limit=1"),
+        guard let root = await RMS.json("v2/services/\(station.id)/segments/latest?limit=1"),
               let segment = (root["data"] as? [[String: Any]])?.first,
               (segment["offset"] as? [String: Any])?["now_playing"] as? Bool == true,
               let titles = segment["titles"] as? [String: Any], let artist = titles["primary"] as? String else { return nil }
@@ -125,4 +163,3 @@ enum RadioSchedule {
         return "\(artist) – \(title)"
     }
 }
-

@@ -7,19 +7,31 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5585E1BD0BEA9F5807BA8FAE /* BrowseViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A677E96408861D77E669E288 /* BrowseViews.swift */; };
 		62049D7834FA670F683E3FE6 /* AuntieSoundsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49417210312173DEB5A9AA1A /* AuntieSoundsApp.swift */; };
+		620875BD242CF7F5EA5C32C1 /* Catalogue.swift in Sources */ = {isa = PBXBuildFile; fileRef = D76DC12E6DCE2549C91E78A5 /* Catalogue.swift */; };
 		8B74680CAC71A23653A3E807 /* Radio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 353630ADB516000E611F7B2D /* Radio.swift */; };
 		9117E550B1603EC095520490 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 695B53E78F9BEC4DE428BD17 /* Assets.xcassets */; };
+		A4F94CE27CDD2FD4975E69F1 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 216BA75F71362B8CF341554A /* PlayerView.swift */; };
+		CC50AC5F2733324A412AFF89 /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70335D6CAF023B9B8C782533 /* AudioPlayer.swift */; };
+		CE21DC62B3E621A47124DE07 /* ShowViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34D88F473DA79F62DF3325C3 /* ShowViews.swift */; };
+		DA559A1DD110A0EA27F3FC9D /* ScrubBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D20E4705DD1583E541C8064 /* ScrubBar.swift */; };
 		E5B19136648588C8C988F80F /* RadioViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14C83625012E5912A3EC9C97 /* RadioViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		10D9C78A3BF30411BD7E56A8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		14C83625012E5912A3EC9C97 /* RadioViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioViews.swift; sourceTree = "<group>"; };
+		216BA75F71362B8CF341554A /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
+		2D20E4705DD1583E541C8064 /* ScrubBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrubBar.swift; sourceTree = "<group>"; };
+		34D88F473DA79F62DF3325C3 /* ShowViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowViews.swift; sourceTree = "<group>"; };
 		353630ADB516000E611F7B2D /* Radio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Radio.swift; sourceTree = "<group>"; };
 		49417210312173DEB5A9AA1A /* AuntieSoundsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuntieSoundsApp.swift; sourceTree = "<group>"; };
 		695B53E78F9BEC4DE428BD17 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		70335D6CAF023B9B8C782533 /* AudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
 		9B06C4FD01F1E2017E34AD5D /* AuntieSounds.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AuntieSounds.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A677E96408861D77E669E288 /* BrowseViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseViews.swift; sourceTree = "<group>"; };
+		D76DC12E6DCE2549C91E78A5 /* Catalogue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalogue.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -27,10 +39,16 @@
 			isa = PBXGroup;
 			children = (
 				695B53E78F9BEC4DE428BD17 /* Assets.xcassets */,
+				70335D6CAF023B9B8C782533 /* AudioPlayer.swift */,
 				49417210312173DEB5A9AA1A /* AuntieSoundsApp.swift */,
+				A677E96408861D77E669E288 /* BrowseViews.swift */,
+				D76DC12E6DCE2549C91E78A5 /* Catalogue.swift */,
 				10D9C78A3BF30411BD7E56A8 /* Info.plist */,
+				216BA75F71362B8CF341554A /* PlayerView.swift */,
 				353630ADB516000E611F7B2D /* Radio.swift */,
 				14C83625012E5912A3EC9C97 /* RadioViews.swift */,
+				2D20E4705DD1583E541C8064 /* ScrubBar.swift */,
+				34D88F473DA79F62DF3325C3 /* ShowViews.swift */,
 			);
 			path = AuntieSounds;
 			sourceTree = "<group>";
@@ -122,9 +140,15 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CC50AC5F2733324A412AFF89 /* AudioPlayer.swift in Sources */,
 				62049D7834FA670F683E3FE6 /* AuntieSoundsApp.swift in Sources */,
+				5585E1BD0BEA9F5807BA8FAE /* BrowseViews.swift in Sources */,
+				620875BD242CF7F5EA5C32C1 /* Catalogue.swift in Sources */,
+				A4F94CE27CDD2FD4975E69F1 /* PlayerView.swift in Sources */,
 				8B74680CAC71A23653A3E807 /* Radio.swift in Sources */,
 				E5B19136648588C8C988F80F /* RadioViews.swift in Sources */,
+				DA559A1DD110A0EA27F3FC9D /* ScrubBar.swift in Sources */,
+				CE21DC62B3E621A47124DE07 /* ShowViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

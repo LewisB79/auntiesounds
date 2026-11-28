@@ -2,9 +2,18 @@
 
 An unofficial Apple TV player for live BBC radio. **Not produced or endorsed by the BBC.**
 
-- 61 BBC stations: the national networks, the nations' stations and BBC local radio.
-- Each station shows what's on air, and music stations show the track playing now.
-- Left and Right on the remote change station; Play/Pause pauses and rejoins live.
+- **Live radio:** 61 BBC stations (national, nations and local), each showing what's on air.
+- **Rewind live radio** up to six hours: pause, back 15 s, forward 30 s, jump to the start of the programme (press
+  again for the one before) and back to live. The programme details follow what you're hearing.
+- **A timeline** for live radio and episodes: select it, swipe on the remote's touch surface (or click left and
+  right) to choose a point, then press to jump there or Menu to cancel.
+- **Shows:** radio programmes, popular overall, by station and by category; each show's episodes and more from the
+  same station; and the station's own shows under its live player. Episodes remember where you stopped.
+- **Podcasts:** popular podcasts, BBC Sounds originals, BBC News and World Service podcasts, and podcasts by station
+  and by category. Radio shows that are also released as podcasts appear in both.
+- **Browse** BBC Sounds' music and speech categories as photo tiles; each opens its popular shows and latest
+  episodes.
+- **Search** for shows and podcasts.
 - Keeps playing in the background, and shows in the Apple TV's Now Playing.
 
 Streams are UK-only (World Service excepted), as with BBC Sounds.
@@ -23,7 +32,9 @@ Requires Xcode 16 or later and tvOS 17.
 - **Streams:** the BBC's live HLS radio streams. [lsn.lv](https://radiofeeds.co.uk) (from radiofeeds.co.uk) keeps
   track of which BBC server pool each station is in; the app accepts only BBC Akamai streams from it, upgrades them
   to HTTPS, and keeps the last good address in case lsn.lv is unreachable.
-- **What's on:** the BBC's public schedule service (`rms.api.bbc.co.uk`), refreshed every 30 seconds while listening.
+- **Rewind:** the same streams without `.norewind` keep a six-hour window, with clock times on every segment.
+- **What's on, shows, episodes and search:** the BBC's public radio metadata service (`rms.api.bbc.co.uk`).
+- **Episodes:** BBC Media Selector's HLS streams, as BBC Sounds uses.
 - **Logos and programme images:** loaded from the BBC's own image servers at runtime; none are included here.
 
 ## Licence
